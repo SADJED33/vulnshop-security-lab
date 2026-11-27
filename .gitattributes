@@ -1,0 +1,11 @@
+# Keep LF on files that run inside the Linux containers, so the lab builds
+# and runs correctly when cloned on Windows (CRLF would break the shell
+# script shebang and the C/Dockerfile builds).
+*.sh        text eol=lf
+*.c         text eol=lf
+*.ini       text eol=lf
+*.sql       text eol=lf
+*.php       text eol=lf
+Dockerfile  text eol=lf
+docker-compose.yml text eol=lf
+*.yml       text eol=lf

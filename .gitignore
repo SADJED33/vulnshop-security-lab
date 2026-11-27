@@ -1,0 +1,16 @@
+# Never commit uploaded files (webshells land here at runtime)
+app/vuln-upload/uploads/*
+!app/vuln-upload/uploads/.gitkeep
+
+# Shared MySQL INTO OUTFILE dump dir (runtime volume mountpoint)
+app/vuln-sqli/dump/
+
+# Node / Playwright (only used ad hoc for the XSS->CSRF proof)
+node_modules/
+package-lock.json
+package.json
+
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+*.swp

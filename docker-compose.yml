@@ -1,0 +1,56 @@
+# =====================================================================
+#  Vulnerable Web App — reproducible lab stack
+#  Bring up:   docker compose up -d --build
+#  App:        http://localhost:8080
+#  Tear down:  docker compose down -v
+#
+#  Two containers share a named volume (sqldump) mounted at the SAME path
+#  in both — under the web docroot AND as MySQL's secure_file_priv dir —
+#  which is what makes the SQLi "UNION ... INTO OUTFILE webshell" chain
+#  work across the DB/web split.
+# =====================================================================
+services:
+  db:
+    image: mysql:8.0
+    # Wrapper: create + world-open the shared dump dir and set umask 0000
+    # (so OUTFILE files are 0666 and the other container's Apache can read
+    # them), THEN run the normal mysql entrypoint so DB init still happens.
+    # secure_file_priv / local_infile are passed as ARGS (not a config
+    # file): Windows bind-mounts are world-writable, and MySQL silently
+    # ignores world-writable config files.
+    entrypoint:
+      - bash
+      - -c
+      - 'mkdir -p /var/www/html/vuln-sqli/dump && chmod 0777 /var/www/html/vuln-sqli/dump && umask 0000 && exec docker-entrypoint.sh "$0" "$@"'
+      - mysqld
+      - --secure-file-priv=/var/www/html/vuln-sqli/dump
+      - --local-infile=1
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: appdb
+      MYSQL_USER: appuser
+      MYSQL_PASSWORD: apppass
+    volumes:
+      - ./schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+      - sqldump:/var/www/html/vuln-sqli/dump
+    # Not published to the host: only the web container reaches MySQL.
+    expose:
+      - "3306"
+
+  web:
+    build: ./docker/web
+    depends_on:
+      - db
+    environment:
+      DB_HOST: db
+      DB_USER: appuser
+      DB_PASS: apppass
+      DB_NAME: appdb
+    volumes:
+      - ./app:/var/www/html
+      - sqldump:/var/www/html/vuln-sqli/dump
+    ports:
+      - "8088:80"
+
+volumes:
+  sqldump:
