@@ -40,6 +40,7 @@ $u = current_user();
 <body>
 <nav>
   <a href="/index.php"><b>VulnShop</b></a>
+  <a href="/books.php">Books</a>
   <a href="/vuln-sqli/login.php">SQLi</a>
   <a href="/vuln-sqli/search.php">Search</a>
   <a href="/vuln-xss-csrf/comment.php">Comments</a>

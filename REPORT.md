@@ -33,7 +33,7 @@ concatenation of untrusted input:
 $query = "SELECT id, username, role FROM users WHERE username='$u' AND password='$p'";
 
 // search.php — search term concatenated directly
-$query = "SELECT id, name, price FROM products WHERE name LIKE '%$q%'";
+$query = "SELECT id, title, price FROM books WHERE title LIKE '%$q%'";
 ```
 
 Compounding issues:
@@ -102,7 +102,7 @@ if ($row && password_verify($_POST['password'], $row['password'])) {
 ```php
 // search.php (fixed) — bind the LIKE term, escape wildcards
 $term = '%' . addcslashes($_GET['q'] ?? '', '%_\\') . '%';
-$stmt = $mysqli->prepare('SELECT id, name, price FROM products WHERE name LIKE ?');
+$stmt = $mysqli->prepare('SELECT id, title, price FROM books WHERE title LIKE ?');
 $stmt->bind_param('s', $term);
 $stmt->execute();
 $res = $stmt->get_result();

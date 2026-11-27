@@ -86,8 +86,8 @@ curl -s -G "http://localhost:8088/vuln-sqli/search.php" \
 > 3
 > ```
 
-**Why it works:** the search runs `SELECT id,name,price FROM products WHERE
-name LIKE '%$q%'` — three columns. `zzz` matches no product, then our `UNION
+**Why it works:** the search runs `SELECT id,title,price FROM books WHERE
+title LIKE '%$q%'` — three columns. `zzz` matches no book, then our `UNION
 SELECT` (also three columns) appends a row we control. `@@secure_file_priv`
 reveals the one directory MySQL may write files to. (That directory is a
 Docker volume shared into the web container's docroot — remember it.)

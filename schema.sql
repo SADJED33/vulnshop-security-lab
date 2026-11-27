@@ -17,7 +17,13 @@ USE appdb;
 CREATE TABLE users (
     id       INT AUTO_INCREMENT PRIMARY KEY,
     username VARCHAR(64)  NOT NULL UNIQUE,
-    password CHAR(32)     NOT NULL,          -- MD5 hex digest
+    -- Widened to VARCHAR(255) so two hash formats can coexist:
+    --   * the SEED accounts keep unsalted MD5 (32 hex chars) so Attack 1's
+    --     UNION-dump-then-crack PoC still works exactly as documented;
+    --   * accounts created via the new register.php store a bcrypt hash
+    --     (~60 chars) from password_hash() — the SAFE registration path.
+    -- login.php verifies either format.
+    password VARCHAR(255) NOT NULL,
     email    VARCHAR(128) NOT NULL,
     role     ENUM('user','admin') NOT NULL DEFAULT 'user'
 );
@@ -34,13 +40,17 @@ CREATE TABLE comments (
 );
 
 -- ---------------------------------------------------------------------
--- products: UNION-injection / INTO OUTFILE target for Attack 1
--- (the public "product search" endpoint selects 3 columns from here)
+-- books: the shop's catalogue AND the UNION-injection / INTO OUTFILE
+-- target for Attack 1. The public search endpoint selects 3 columns
+-- (id, title, price) from here — still exactly 3 columns, so every
+-- documented UNION payload (which supplies its own 3 columns) is
+-- unaffected by the products->books retheme.
 -- ---------------------------------------------------------------------
-CREATE TABLE products (
+CREATE TABLE books (
     id    INT AUTO_INCREMENT PRIMARY KEY,
-    name  VARCHAR(128) NOT NULL,
-    price VARCHAR(32)  NOT NULL
+    title VARCHAR(128) NOT NULL,
+    price VARCHAR(32)  NOT NULL,
+    cover VARCHAR(128) NOT NULL DEFAULT ''
 );
 
 -- ---------------------------------------------------------------------
@@ -54,11 +64,15 @@ INSERT INTO users (username, password, email, role) VALUES
     ('admin', MD5('S3cureAdmin!'), 'admin@lab.local',  'admin'),
     ('alice', MD5('password123'),  'alice@lab.local',  'user');
 
-INSERT INTO products (name, price) VALUES
-    ('USB Rubber Ducky', '49.99'),
-    ('WiFi Pineapple',   '199.99'),
-    ('Proxmark3 RDV4',   '320.00'),
-    ('Flipper Zero',     '169.00');
+-- Six real titles, mapped to the cover images already on disk under
+-- app/assets/covers/ (cover1..cover6) and shown on the homepage marquee.
+INSERT INTO books (title, price, cover) VALUES
+    ('Clean Code',                            '39.99', '/assets/covers/cover1.jpg'),
+    ('The Pragmatic Programmer',              '44.99', '/assets/covers/cover2.jpg'),
+    ('Design Patterns',                       '54.99', '/assets/covers/cover3.jpg'),
+    ('The Web Application Hacker''s Handbook', '49.99', '/assets/covers/cover4.jpg'),
+    ('Introduction to Algorithms',            '89.99', '/assets/covers/cover5.jpg'),
+    ('The Art of Exploitation',               '39.99', '/assets/covers/cover6.jpg');
 
 INSERT INTO comments (user_id, body) VALUES
     (2, 'Great shop, fast shipping!'),

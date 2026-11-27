@@ -9,8 +9,8 @@
 //  Combined with the stored XSS in comment.php, the forged POST is fired
 //  automatically from within the victim's own authenticated session.
 // =====================================================================
-require __DIR__ . '/../includes/header.php';
-require __DIR__ . '/../includes/db.php';
+require __DIR__ . '/../includes/db.php';      // DB first: a DB outage dies cleanly,
+require __DIR__ . '/../includes/header.php';  // before any page HTML is emitted.
 
 $u = current_user();
 $msg = '';

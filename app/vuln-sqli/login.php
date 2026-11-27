@@ -10,8 +10,8 @@
 //  point (your payload would get MD5'd). The USERNAME field is the
 //  injection point used in all PoCs.
 // =====================================================================
-require __DIR__ . '/../includes/header.php';
-require __DIR__ . '/../includes/db.php';
+require __DIR__ . '/../includes/db.php';      // DB first: a DB outage dies cleanly,
+require __DIR__ . '/../includes/header.php';  // before any page HTML is emitted.
 
 $msg = ''; $query = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {

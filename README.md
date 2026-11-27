@@ -41,10 +41,10 @@ docker compose down -v --rmi local     # also remove the built image
 ## Layout
 
 ```
-schema.sql              users/comments/products, seed data, FILE grant
+schema.sql              users/comments/books, seed data, FILE grant
 docker-compose.yml      web (php:8.2-apache) + db (mysql:8.0), shared dump volume
 docker/web/             Dockerfile, php.ini, SUID privesc helper, entrypoint
-app/                    the application (landing, shared login, 3 vuln modules)
+app/                    the application (landing, register, login, books, 3 vuln modules)
 ATTACK_FLOW.md          narrated, screen-recording-ready walkthrough
 REPORT.md               findings + remediation
 ```

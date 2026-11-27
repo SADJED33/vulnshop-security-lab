@@ -5,8 +5,8 @@
 //  encoding and NO Content-Security-Policy. Any HTML/JS in a comment is
 //  stored and executes in every visitor's browser (including the admin).
 // =====================================================================
-require __DIR__ . '/../includes/header.php';
-require __DIR__ . '/../includes/db.php';
+require __DIR__ . '/../includes/db.php';      // DB first: a DB outage dies cleanly,
+require __DIR__ . '/../includes/header.php';  // before any page HTML is emitted.
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['body'])) {
     $body = $_POST['body'];
