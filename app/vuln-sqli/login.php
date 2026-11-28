@@ -1,50 +1,62 @@
 <?php
 // =====================================================================
-//  ATTACK 1 (part A) — VULNERABLE LOGIN
-//  The username is concatenated straight into the SQL string with no
-//  escaping or parameterisation. Classic authentication-bypass and
-//  UNION injection point.
-//
-//  NOTE on the password: the app hashes the submitted password with MD5
-//  before concatenation, so the password FIELD is not a clean injection
-//  point (your payload would get MD5'd). The USERNAME field is the
-//  injection point used in all PoCs.
+//  LEGACY LOGIN  (vulnerable code UNCHANGED — the username is still
+//  concatenated straight into the SQL string; auth-bypass / UNION point).
+//  Only the surrounding copy + styling were made to look like an ordinary
+//  "legacy account" sign-in. No change to the vulnerable query or flow.
 // =====================================================================
-require __DIR__ . '/../includes/db.php';      // DB first: a DB outage dies cleanly,
-require __DIR__ . '/../includes/header.php';  // before any page HTML is emitted.
+require __DIR__ . '/../includes/db.php';
+require __DIR__ . '/../includes/header.php';
 
-$msg = ''; $query = '';
+$msg = ''; $msg_kind = 'error'; $query = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $u = $_POST['username'] ?? '';
     $p = md5($_POST['password'] ?? '');
 
-    // --- THE VULNERABILITY: string-concatenated SQL ---
+    // --- THE VULNERABILITY: string-concatenated SQL (unchanged) ---
     $query = "SELECT id, username, role FROM users WHERE username='$u' AND password='$p'";
 
     $res = mysqli_query($mysqli, $query);
     if ($res === false) {
-        $msg = 'SQL error: ' . mysqli_error($mysqli);   // verbose errors (helps the attacker)
+        $msg = 'We could not sign you in right now. Please try again.'; // generic (no SQL leak)
     } elseif ($row = mysqli_fetch_assoc($res)) {
         session_regenerate_id(true);
         $_SESSION['user_id']  = $row['id'];
         $_SESSION['username'] = $row['username'];
         $_SESSION['role']     = $row['role'];
-        $msg = 'Login OK — welcome ' . $row['username'] . ' (role: ' . $row['role'] . ')';
+        $msg = 'Welcome back, ' . $row['username'] . '.';
+        $msg_kind = 'ok';
     } else {
-        $msg = 'Invalid credentials.';
+        $msg = 'Invalid username or password.';
     }
 }
 ?>
-<h1>Legacy Login <span class="warn">(vulnerable)</span></h1>
-<div class="card">
-  <?php if ($msg): ?><p class="warn"><?php echo htmlspecialchars($msg); ?></p><?php endif; ?>
-  <?php if ($query): ?><p>Executed query:<br><code><?php echo htmlspecialchars($query); ?></code></p><?php endif; ?>
-  <form method="post">
-    <label>Username</label><input name="username" autofocus>
-    <label>Password</label><input name="password" type="password">
-    <p><button type="submit">Sign in</button></p>
-  </form>
-  <p class="warn">Hint for the lab: the username field is concatenated into
-  <code>SELECT ... WHERE username='$u' AND password='$p'</code>.</p>
+<div class="max-w-md mx-auto">
+  <h1 class="text-3xl font-semibold tracking-tight text-center">Legacy account access</h1>
+  <p class="mt-2 text-center text-neutral-600">For members who joined before our 2021 refresh.</p>
+
+  <div class="card mt-8">
+    <?php if ($msg): ?>
+      <div class="<?php echo $msg_kind === 'ok' ? 'notice-ok' : 'notice-error'; ?> mb-5"><?php echo htmlspecialchars($msg); ?></div>
+    <?php endif; ?>
+    <?php if ($msg_kind === 'ok'): ?>
+      <p class="text-center"><a href="/index.php" class="btn">Continue</a></p>
+    <?php else: ?>
+      <form method="post">
+        <label class="field-label" for="username">Username</label>
+        <input class="input" id="username" name="username" autofocus>
+
+        <label class="field-label" for="password">Password</label>
+        <input class="input" id="password" name="password" type="password">
+
+        <div class="mt-6">
+          <button type="submit" class="btn w-full">Sign in</button>
+        </div>
+      </form>
+      <p class="mt-6 text-sm text-neutral-600 text-center">
+        Joined more recently? <a href="/login.php" class="link-underline">Use the standard sign-in</a>
+      </p>
+    <?php endif; ?>
+  </div>
 </div>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

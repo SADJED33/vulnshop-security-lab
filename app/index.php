@@ -1,19 +1,19 @@
 <?php
 /**
- * VulnShop — public homepage.
- *
- * Intentionally standalone from the vulnerable modules: no shared header,
- * no login form, no vulnerable inputs live on this page. It is the public
- * "front door" only. The "Book a meeting" CTA is the entry point into the
- * application (the vulnerable SQLi login).
+ * Chapter & Verse — public homepage.
+ * Standalone marketing page (keeps its own bespoke hero/marquee/drawer).
+ * Session is read only to reflect signed-in state in the nav; no
+ * application or vulnerability logic lives here.
  */
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
+$u = isset($_SESSION['user_id']) ? ($_SESSION['username'] ?? 'you') : null;
 ?>
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Bespoke Architecture Studio</title>
+<title>Chapter &amp; Verse — Independent Bookshop</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -31,11 +31,12 @@
 
   <!-- ============================ NAVBAR ============================ -->
   <nav class="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-4 sm:px-6 md:px-10 py-4 sm:py-5">
-    <!-- Logo -->
-    <a href="/index.php" aria-label="Home" class="flex items-center">
+    <!-- Logo + wordmark -->
+    <a href="/index.php" aria-label="Chapter & Verse — home" class="flex items-center">
       <svg width="28" height="28" viewBox="0 0 256 256" fill="#1a1a1a" xmlns="http://www.w3.org/2000/svg">
         <path d="M 144 256 L 27.598 256 L 144 139.598 Z M 256 207.5 L 200 256 L 200 56 L 0 56 L 48 0 L 256 0 Z M 0 204.402 L 0 112 L 92.402 112 Z" />
       </svg>
+      <span class="ml-2.5 text-base font-semibold tracking-tight text-neutral-900">Chapter&nbsp;&amp;&nbsp;Verse</span>
     </a>
 
     <!-- Centered hamburger (2 lines) -->
@@ -46,9 +47,9 @@
     </button>
 
     <!-- Right CTA pill -->
-    <a href="/vuln-sqli/login.php"
+    <a href="<?php echo $u ? '/vuln-xss-csrf/change_email.php' : '/login.php'; ?>"
       class="hidden sm:inline-block text-sm font-medium text-white bg-neutral-900 rounded-full px-5 py-2.5 transition-colors duration-300 hover:bg-neutral-800">
-      Book a meeting
+      <?php echo $u ? 'My account' : 'Sign in'; ?>
     </a>
   </nav>
 
@@ -73,17 +74,22 @@
 
     <!-- Links -->
     <nav class="flex flex-col gap-5 mt-12 sm:mt-16">
-      <a data-link href="/books.php" class="menu-link text-3xl font-medium text-neutral-900">Work</a>
-      <a data-link href="/books.php" class="menu-link text-3xl font-medium text-neutral-900">Index</a>
-      <a data-link href="#" class="menu-link text-3xl font-medium text-neutral-900">Events</a>
-      <a data-link href="/books.php" class="menu-link text-3xl font-medium text-neutral-900">Projects</a>
+      <a data-link href="/books.php" class="menu-link text-3xl font-medium text-neutral-900">Books</a>
+      <a data-link href="/vuln-sqli/search.php" class="menu-link text-3xl font-medium text-neutral-900">Search</a>
+      <a data-link href="/vuln-xss-csrf/comment.php" class="menu-link text-3xl font-medium text-neutral-900">Reviews</a>
+      <?php if ($u): ?>
+        <a data-link href="/vuln-xss-csrf/change_email.php" class="menu-link text-3xl font-medium text-neutral-900">Account</a>
+        <a data-link href="/logout.php" class="menu-link text-3xl font-medium text-neutral-900">Log out</a>
+      <?php else: ?>
+        <a data-link href="/login.php" class="menu-link text-3xl font-medium text-neutral-900">Sign in</a>
+      <?php endif; ?>
     </nav>
 
     <!-- Drawer CTA pill -->
     <div class="mt-auto">
-      <a id="drawerCta" href="/vuln-sqli/login.php"
+      <a id="drawerCta" href="<?php echo $u ? '/books.php' : '/register.php'; ?>"
         class="inline-block text-sm font-medium text-white bg-neutral-900 rounded-full px-5 py-2.5 transition-all duration-500 ease-expo opacity-0 translate-y-2 hover:bg-neutral-800">
-        Book a meeting
+        <?php echo $u ? 'Browse books' : 'Create an account'; ?>
       </a>
     </div>
   </aside>
@@ -91,10 +97,10 @@
   <!-- ============================ HERO ============================ -->
   <header class="pt-24 sm:pt-28 pb-1 text-center px-4 sm:px-6">
     <h1 class="text-4xl sm:text-5xl md:text-7xl lg:text-[5.5rem] font-semibold tracking-tight text-neutral-900 leading-[1.05] max-w-3xl mx-auto">
-      Bespoke Architecture<br />Studio
+      Books worth<br />your evenings
     </h1>
     <p class="mt-4 sm:mt-6 text-base sm:text-lg md:text-xl max-w-xl mx-auto leading-relaxed text-neutral-600">
-      The building you deserve has never been built before.
+      An independent bookshop for people who build things.
     </p>
   </header>
 
@@ -121,11 +127,11 @@
         ];
         // Duplicate the set once for a seamless loop.
         foreach (array_merge($covers, $covers) as $c): ?>
-          <div class="w-60 h-80 sm:w-80 sm:h-[32rem] rounded-2xl overflow-hidden shrink-0 bg-neutral-100">
+          <a href="/books.php" class="w-60 h-80 sm:w-80 sm:h-[32rem] rounded-2xl overflow-hidden shrink-0 bg-neutral-100 block">
             <img src="<?php echo htmlspecialchars($c['src']); ?>"
                  alt="<?php echo htmlspecialchars($c['alt']); ?>"
                  class="w-full h-full object-cover" loading="lazy" draggable="false" />
-          </div>
+          </a>
       <?php endforeach; ?>
     </div>
   </section>
@@ -133,11 +139,11 @@
   <!-- ============================ BOTTOM SECTION ============================ -->
   <section class="text-center px-4 sm:px-6 pt-2 pb-12 sm:pb-16 max-w-2xl mx-auto">
     <p class="text-base sm:text-lg md:text-xl leading-relaxed text-neutral-700">
-      We design private residences and commercial spaces from a blank page. No templates, no repeated floorplans, no shortcuts.
+      Create a free account and read the opening chapter of any book in the shop — no apps, no paywalls, just the next good read.
     </p>
     <div class="mt-6 flex items-center justify-center gap-6">
-      <a href="/vuln-sqli/login.php" class="font-semibold underline underline-offset-4 decoration-neutral-400 hover:decoration-neutral-900 transition-colors text-neutral-900">Book a meeting</a>
-      <a href="/books.php" class="font-semibold underline underline-offset-4 decoration-neutral-400 hover:decoration-neutral-900 transition-colors text-neutral-900">See Projects</a>
+      <a href="/books.php" class="font-semibold underline underline-offset-4 decoration-neutral-400 hover:decoration-neutral-900 transition-colors text-neutral-900">Browse the shelves</a>
+      <a href="<?php echo $u ? '/books.php' : '/register.php'; ?>" class="font-semibold underline underline-offset-4 decoration-neutral-400 hover:decoration-neutral-900 transition-colors text-neutral-900"><?php echo $u ? 'Keep reading' : 'Create an account'; ?></a>
     </div>
   </section>
 
@@ -174,7 +180,7 @@
     closeTop.style.transform = 'translateY(3.25px) rotate(45deg)';
     closeBot.style.transform = 'translateY(-3.25px) rotate(-45deg)';
 
-    // Staggered link entrance: 150 / 210 / 270 / 330 ms.
+    // Staggered link entrance.
     links.forEach(function (l, i) {
       var delay = 150 + i * 60;
       setTimeout(function () {

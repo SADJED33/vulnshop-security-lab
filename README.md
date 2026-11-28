@@ -15,18 +15,27 @@ docker compose up -d --build     # build web image + start web & db
 
 Open **http://localhost:8088**.
 
-| Account | Password       | Role  |
-|---------|----------------|-------|
-| admin   | `S3cureAdmin!` | admin |
-| alice   | `password123`  | user  |
+| Account | Password      | Role  |
+|---------|---------------|-------|
+| admin   | `trustno1`    | admin |
+| alice   | `password123` | user  |
 
-(The attacker is assumed not to know these — Attack 1 extracts them.)
+(The attacker is assumed not to know these — the chain extracts and cracks the
+admin credentials. The admin password is a deliberately weak, rockyou-listed
+word so the offline crack step succeeds.)
 
-## The three attacks
+## The attack chain
 
-1. **SQL Injection → Webshell → Root** — `app/vuln-sqli/`
-2. **Stored XSS → CSRF** — `app/vuln-xss-csrf/`
-3. **Unrestricted Upload → RCE → Root** — `app/vuln-upload/`
+One continuous chain — each step unlocks the next, ending in root:
+
+1. **SQL injection** (`app/vuln-sqli/`) → UNION-dump the admin's MD5 password hash.
+2. **Offline crack** (hashcat / John + rockyou.txt) → recover the plaintext `trustno1`.
+3. **Admin login → upload → RCE** (`app/login.php` → `app/vuln-upload/`) → the upload
+   feature is admin-only; logging in as admin unlocks it; upload a PHP webshell.
+4. **Local privilege escalation** (`docker/web/` SUID helper) → **root**.
+
+Secondary (bonus) finding, not part of the main chain:
+**Stored XSS → CSRF** in `app/vuln-xss-csrf/`.
 
 Step-by-step exploitation: [`ATTACK_FLOW.md`](ATTACK_FLOW.md).
 Vulnerabilities, impact, and fixed code: [`REPORT.md`](REPORT.md).

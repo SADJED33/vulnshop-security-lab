@@ -55,14 +55,16 @@ CREATE TABLE books (
 
 -- ---------------------------------------------------------------------
 -- Seed accounts
---   admin / S3cureAdmin!     (role admin)   -> the CSRF victim
+--   admin / trustno1         (role admin)   -> target of the main chain
 --   alice / password123      (role user)    -> low-priv app user
--- The attacker does NOT know these; they bypass/extract them. The creds
--- are listed here only so an instructor can log in normally to verify.
+-- The attacker does NOT know these; the chain extracts the admin hash via
+-- SQLi, then cracks it offline. The admin password is a deliberately weak,
+-- rockyou-listed word so the crack step succeeds in seconds.
+--   md5('trustno1') = 5fcfd41e547a12215b173ff47fdd3739   (stored unsalted)
 -- ---------------------------------------------------------------------
 INSERT INTO users (username, password, email, role) VALUES
-    ('admin', MD5('S3cureAdmin!'), 'admin@lab.local',  'admin'),
-    ('alice', MD5('password123'),  'alice@lab.local',  'user');
+    ('admin', '5fcfd41e547a12215b173ff47fdd3739', 'admin@chapterandverse.com',  'admin'),
+    ('alice', MD5('password123'),                 'alice@chapterandverse.com',  'user');
 
 -- Six real titles, mapped to the cover images already on disk under
 -- app/assets/covers/ (cover1..cover6) and shown on the homepage marquee.
